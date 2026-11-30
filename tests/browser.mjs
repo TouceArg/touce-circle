@@ -53,7 +53,7 @@ try {
   await page.screenshot({ path: '.qa/mobile.png', fullPage: true });
   console.log('PASS: demo, filtros, búsqueda, clipboard, CSV, cancelación y mobile.');
 
-  for (const scenario of ['success', 'limited', 'mismatch', 'cancel']) {
+  for (const scenario of ['success', 'limited', 'limited-after-page', 'mismatch', 'cancel']) {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 1000 } });
     await ctx.addCookies([{ name: 'ds_user_id', value: '123', domain: '.instagram.com', path: '/' }]);
     const app = await ctx.newPage(); let requests = 0;
@@ -63,7 +63,7 @@ try {
       assert.equal(url.hostname, 'www.instagram.com'); assert.equal(request.method(), 'GET');
       if (!url.pathname.startsWith('/api/')) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><button>Instagram simulado</button></body></html>' });
       requests++;
-      if (scenario === 'limited') return route.fulfill({ status: 429, contentType: 'application/json', body: '{}' });
+      if (scenario === 'limited' || (scenario === 'limited-after-page' && requests === 3)) return route.fulfill({ status: 429, contentType: 'application/json', body: '{}' });
       const data = url.pathname.includes('/users/')
         ? { status: 'ok', user: { username: 'touce_test', follower_count: scenario === 'mismatch' ? 20 : 1, following_count: 2 } }
         : { status: 'ok', users: url.pathname.includes('/followers/') ? [{ username: 'ana' }] : [{ username: 'ana' }, { username: 'bruno' }] };
@@ -80,6 +80,7 @@ try {
       await app.getByRole('button', { name: 'Cancelar', exact: true }).click();
       await app.getByText('Análisis cancelado.').waitFor();
       assert.equal(await app.locator('.row').count(), 0);
+      assert.equal(await app.locator('.file-alternative').isVisible(), false);
     } else if (scenario === 'success') {
       await app.locator('.row').first().waitFor();
       assert.equal(await app.locator('.row').count(), 1);
@@ -90,7 +91,33 @@ try {
     } else {
       await app.getByText('No pudimos completar el análisis.').waitFor();
       assert.equal(await app.locator('.row').count(), 0);
-      if (scenario === 'limited') assert.equal(requests, 1);
+      const fileLink = app.getByRole('link', { name: 'Comparar un archivo', exact: true });
+      assert.ok(await fileLink.isVisible());
+      assert.equal(await fileLink.getAttribute('href'), 'https://toucearg.github.io/touce-circle/celular.html');
+      assert.equal(await fileLink.getAttribute('rel'), 'noopener noreferrer');
+      if (scenario.startsWith('limited')) {
+        const expectedRequests = scenario === 'limited' ? 1 : 3;
+        assert.equal(requests, expectedRequests);
+        assert.deepEqual(await app.locator('.metric strong').allTextContents(), ['—', '—', '—']);
+        const retry = app.getByRole('button', { name: 'Consulta pausada', exact: true });
+        assert.ok(await retry.isDisabled());
+        // Even a dispatched event must respect the internal guard, including after management updates.
+        await retry.dispatchEvent('click');
+        await app.clock.install(); await app.clock.fastForward(65000);
+        await app.evaluate(source);
+        await retry.dispatchEvent('click');
+        assert.ok(await retry.isDisabled());
+        assert.equal(requests, expectedRequests);
+        if (scenario === 'limited') {
+          await app.locator('.icon-btn').focus();
+          await app.screenshot({ path: '.qa/instagram-limited.png' });
+          await app.setViewportSize({ width: 390, height: 844 });
+          assert.ok(await app.locator('.panel').evaluate(node => node.scrollWidth <= node.clientWidth));
+          await app.screenshot({ path: '.qa/instagram-limited-mobile.png' });
+        }
+      } else {
+        assert.ok(await app.getByRole('button', { name: 'Volver a analizar', exact: true }).isEnabled());
+      }
     }
     await app.keyboard.press('Escape'); assert.equal(await app.locator('#touce-circle-panel').count(), 0);
     await ctx.close();

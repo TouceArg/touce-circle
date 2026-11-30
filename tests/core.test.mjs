@@ -37,7 +37,11 @@ test('no presenta datos cuando se repite el cursor', async () => {
 });
 test('un límite 429 detiene las solicitudes sin reintentos', async () => {
   let requests = 0;
-  await assert.rejects(readList('123', 'followers', { delay: immediate, fetcher: async () => { requests++; return { ok: false, status: 429 }; } }), /limitó/);
+  await assert.rejects(readList('123', 'followers', { delay: immediate, fetcher: async () => { requests++; return { ok: false, status: 429 }; } }), error => {
+    assert.equal(error.code, 'IG_RATE_LIMIT');
+    assert.match(error.message, /limitó/);
+    return true;
+  });
   assert.equal(requests, 1);
 });
 test('rechaza listas limitadas, paginación incompleta y formato inválido', async () => {

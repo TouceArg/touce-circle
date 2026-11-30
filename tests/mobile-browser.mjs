@@ -21,6 +21,10 @@ try {
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
     await page.goto(mobileUrl);
     await page.locator('#export-files').waitFor({ state: 'attached' });
+    const initialViewport = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 740 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Initial import screen fits 320px');
+    await page.setViewportSize(initialViewport);
     assert.equal(await page.locator('#analyze').isDisabled(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: '.qa/mobile-import-' + device.replaceAll(' ', '-') + '.png', fullPage: true });

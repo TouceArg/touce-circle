@@ -55,7 +55,11 @@ export async function instagramJson(path, { fetcher = fetch, signal, assertSessi
     headers: { 'X-IG-App-ID': '936619743392459' }
   });
   if (!response.ok) {
-    if (response.status === 429) throw new Error('Instagram limitó las consultas. Detuvimos el análisis; esperá antes de volver a intentarlo.');
+    if (response.status === 429) {
+      const error = new Error('Instagram limitó esta consulta. El análisis se detuvo sin generar resultados.');
+      error.code = 'IG_RATE_LIMIT';
+      throw error;
+    }
     if ([401, 403].includes(response.status)) throw new Error('Instagram no permitió la consulta. Revisá tu sesión antes de volver a intentarlo.');
     throw new Error('Instagram respondió con un error (' + response.status + ').');
   }

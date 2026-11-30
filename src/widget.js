@@ -24,7 +24,7 @@ const shadow = host.attachShadow({ mode: 'open' });
 shadow.append(el('style', {}, WIDGET_CSS));
 const previousFocus = document.activeElement;
 let controller = null, result = null, activeTab = 'nonMutual', visibleCount = 6, busy = false;
-let ownerId = null, verified = false, ownerName = '';
+let ownerId = null, verified = false, ownerName = '', queryLimited = false;
 const definitions = [['nonMutual', 'No te siguen'], ['mutual', 'Mutuos'], ['fans', 'No seguís'], ['followers', 'Te siguen'], ['following', 'Seguís'], ['protected', 'Conservadas']];
 const number = value => new Intl.NumberFormat('es-AR').format(value);
 const makeMetric = (label, accent = false) => {
@@ -35,6 +35,12 @@ const followingMetric = makeMetric('Seguís');
 const followerMetric = makeMetric('Te siguen');
 const nonMutualMetric = makeMetric('No te siguen', true);
 const notice = el('div', { class: 'notice', role: 'status', 'aria-live': 'polite', 'data-testid': 'notice' });
+const fileAlternative = el('section', { class: 'file-alternative', hidden: '', 'aria-labelledby': 'tc-file-title' },
+  el('span', { class: 'recovery-label' }, 'OTRA FORMA DE COMPARAR'),
+  el('h3', { id: 'tc-file-title' }, 'Seguí con tu archivo de Instagram.'),
+  el('p', {}, 'Elegí el ZIP o los JSON de seguidores y seguidos. Se comparan en tu dispositivo, sin hacer consultas a tu cuenta.'),
+  el('a', { class: 'primary file-link', href: 'https://toucearg.github.io/touce-circle/celular.html', target: '_blank', rel: 'noopener noreferrer' }, 'Comparar un archivo'),
+  el('p', { class: 'recovery-note' }, 'Funciona en computadora y celular. La página explica cómo descargar el archivo; el resultado refleja esa exportación.'));
 const title = el('h2', { class: 'title', id: 'tc-title' }, 'Conocé tu círculo.');
 const subtitle = el('p', { class: 'subtitle' }, demo ? 'Una vista previa con cuentas de ejemplo.' : 'Compará tus seguidores y seguidos, desde acá.');
 const startButton = el('button', { class: 'primary', type: 'button', onclick: () => busy ? controller?.abort() : start() }, demo ? 'Repetir demo' : 'Analizar mi cuenta');
@@ -48,7 +54,7 @@ const manager = createManagement({ el, shadow, demo,
   context: () => ({ result, ownerId, verified, busy }),
   refresh: () => { renderTabs(); renderRows(); },
   changed: next => { showResult(next, true, ownerName); notice.replaceChildren(demo ? '' : 'Lista actualizada con las acciones confirmadas de esta sesión.'); },
-  setBusy: value => { startButton.disabled = value; }
+  setBusy: value => { startButton.disabled = value || queryLimited; }
 });
 const resultsArea = el('section', { hidden: '', 'aria-label': 'Resultados' }, tabs,
   el('div', { class: 'tools' }, el('div', { class: 'search-wrap' }, el('span', { class: 'search-icon', 'aria-hidden': 'true' }), search), copyButton, csvButton), manager.controls, manager.feedback, list, listFooter, manager.history);
@@ -58,7 +64,7 @@ const panel = el('section', { class: 'panel', role: demo ? 'region' : 'dialog', 
   el('header', { class: 'head' }, el('span', { class: 'logo', 'aria-hidden': 'true' }), el('div', { class: 'brand' }, 'touce circle', el('small', {}, 'Un poco de claridad.')),
     el('span', { class: 'tag' }, demo ? 'DEMO INTERACTIVA' : 'VOS DECIDÍS'), demo ? null : el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Cerrar Touce Circle', onclick: close }, '×')),
   el('div', { class: 'body' }, el('div', { class: 'intro-top' }, el('div', {}, el('div', { class: 'intro-label' }, 'Tu gente, a la vista'), title, subtitle), startButton),
-    el('div', { class: 'metrics' }, followingMetric.element, followerMetric.element, nonMutualMetric.element), notice, idle, resultsArea,
+    el('div', { class: 'metrics' }, followingMetric.element, followerMetric.element, nonMutualMetric.element), notice, fileAlternative, idle, resultsArea,
     el('p', { class: 'hint' }, 'Las listas pueden cambiar durante el análisis. Esta herramienta no identifica visitantes del perfil.')),
   el('footer', { class: 'foot' }, el('span', {}, 'Creada por ', el('strong', {}, 'Touce')), el('span', {}, demo ? 'Datos de ejemplo' : 'Tus listas quedan en esta pestaña')));
 shadow.append(el('div', { class: demo ? 'demo' : 'backdrop' }, panel));
@@ -115,11 +121,13 @@ function reset() {
   result = null; verified = false; activeTab = 'nonMutual'; visibleCount = 6; search.value = ''; manager.reset();
   for (const metric of [followingMetric, followerMetric, nonMutualMetric]) metric.value.textContent = '—';
   resultsArea.hidden = true; idle.hidden = true; notice.className = 'notice'; notice.replaceChildren();
+  fileAlternative.hidden = true;
 }
 async function start() {
-  if (busy || manager.isBusy) return;
+  if (busy || manager.isBusy || queryLimited) return;
   reset(); busy = true; controller = new AbortController(); startButton.textContent = 'Cancelar';
   title.textContent = 'Mirando tu círculo…';
+  subtitle.textContent = demo ? 'Comparando cuentas de ejemplo.' : 'Consultando tus listas. Podés cancelar cuando quieras.';
   const progressText = el('span', {}, 'Preparando la consulta…');
   const progressBar = el('span');
   const progress = el('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Progreso del análisis' }, progressBar);
@@ -155,12 +163,16 @@ async function start() {
     const complete = validateCounts(compared, expected);
     manager.reviewed(); showResult(compared, complete, profile.user?.username);
   } catch (error) {
+    queryLimited = error.code === 'IG_RATE_LIMIT';
     title.textContent = error.name === 'AbortError' ? 'Análisis cancelado.' : 'No pudimos completar el análisis.';
+    subtitle.textContent = error.name === 'AbortError' ? 'Las consultas se detuvieron.' : 'No se recibieron listas completas para comparar.';
     notice.className = 'notice' + (error.name === 'AbortError' ? '' : ' error');
     notice.replaceChildren(error.name === 'AbortError' ? 'Las consultas se detuvieron. Podés empezar de nuevo cuando quieras.' : error.message);
+    if (queryLimited) notice.append(el('p', { class: 'limit-explanation' }, 'Los reintentos quedan deshabilitados en este panel. No podemos garantizar cuándo Instagram permitirá consultar de nuevo.'));
+    fileAlternative.hidden = demo || error.name === 'AbortError';
     result = null;
     for (const metric of [followingMetric, followerMetric, nonMutualMetric]) metric.value.textContent = '—';
-  } finally { busy = false; controller = null; startButton.textContent = demo ? 'Repetir demo' : 'Volver a analizar'; manager.update(); }
+  } finally { busy = false; controller = null; startButton.textContent = demo ? 'Repetir demo' : queryLimited ? 'Consulta pausada' : 'Volver a analizar'; manager.update(); }
 }
 async function copyUsers() {
   const value = getVisibleUsers().map(user => '@' + user.username).join('\n');

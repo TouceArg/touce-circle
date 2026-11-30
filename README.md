@@ -6,7 +6,7 @@ Página y panel para comparar tus seguidores y seguidos de Instagram. En computa
 
 **Página:** https://TouceArg.github.io/touce-circle/
 
-## Celular: Android y iPhone
+## Por archivo: computadora, Android y iPhone
 
 **Modo celular:** https://toucearg.github.io/touce-circle/celular.html
 
@@ -31,6 +31,8 @@ Admite ZIP de hasta 100 MB, hasta 25 MB de listas descomprimidas, 200 archivos y
 5. En el panel, tocá **Analizar mi cuenta**.
 
 El panel muestra quién no te sigue de vuelta, seguimientos mutuos, quienes te siguen pero no seguís y las dos listas recibidas. Incluye búsqueda, orden, cuentas conservadas con estrella, copia, CSV, progreso y cancelación. El crédito **Creada por Touce** aparece tanto en la página como en el panel.
+
+Si Instagram responde con HTTP 429, el panel detiene la lectura y deshabilita los reintentos mientras ese panel siga abierto. No anuncia una duración garantizada ni reanuda las consultas automáticamente. Ofrece un enlace al modo de archivo, que funciona también en computadora y no consulta la cuenta. Otros errores de análisis también muestran esa alternativa; una cancelación voluntaria permite volver a empezar. Este cambio no elimina restricciones de Instagram.
 
 ## Gestión de seguimientos
 
