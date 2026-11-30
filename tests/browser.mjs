@@ -63,6 +63,9 @@ try {
     await app.goto('https://www.instagram.com/');
     await app.evaluate(source); await app.evaluate(source);
     assert.equal(await app.locator('#touce-circle-panel').count(), 1);
+    const panelStyle = await app.locator('.title').evaluate(node => ({ color: getComputedStyle(node).color, font: getComputedStyle(node).fontFamily }));
+    assert.equal(panelStyle.color, 'rgb(242, 244, 248)', 'El panel debe tener texto claro aunque la página anfitriona use negro');
+    assert.ok(panelStyle.font.includes('Segoe UI'), 'La tipografía debe estar aislada de Instagram');
     await app.getByRole('button', { name: 'Analizar mi cuenta', exact: true }).click();
     if (scenario === 'cancel') {
       await app.getByRole('button', { name: 'Cancelar', exact: true }).click();
