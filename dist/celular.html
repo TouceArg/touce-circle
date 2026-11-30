@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>Tu círculo en el celular — Touce Circle</title>
+  <meta name="description" content="Compará tus seguidores y seguidos desde el celular con tu exportación de Instagram. Tus archivos se procesan en tu dispositivo. Creada por Touce.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="mobile.css">
+  <script type="module" src="mobile.mjs"></script>
+</head>
+<body class="mobile-page">
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="nav mobile-shell">
+    <a class="brand" href="./" aria-label="Touce Circle, inicio"><span class="brand-mark" aria-hidden="true"></span>touce<span class="brand-light">circle</span></a>
+    <a class="mode-link" href="./#como-funciona">Modo compu</a>
+  </header>
+  <main class="mobile-shell" id="main">
+    <section class="mobile-intro" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="spark" aria-hidden="true">✳</span> TU CÍRCULO, DONDE ESTÉS.</div>
+      <h1 id="page-title">Más claro.<br><em>Desde tu celu.</em></h1>
+      <p>Elegí tu exportación de Instagram.<br>Descubrí quién te sigue de vuelta.</p>
+      <div class="local-badge"><span aria-hidden="true"></span> Tus archivos se quedan en tu dispositivo</div>
+    </section>
+
+    <section class="import-card" id="import-card" aria-labelledby="import-title">
+      <div class="card-heading"><span class="file-symbol" aria-hidden="true">{ }</span><div><h2 id="import-title">Traé tu círculo</h2><p>Sin contraseña. Sin pegar código.</p></div><span class="format-badge">ZIP / JSON</span></div>
+      <form id="import-form">
+        <div class="file-drop" id="file-drop">
+          <span class="upload-symbol" aria-hidden="true">＋</span>
+          <strong id="file-title">Elegí el archivo de Instagram</strong>
+          <span class="file-hint" id="file-hint">Un ZIP de hasta 100 MB o tus listas JSON</span>
+          <label class="button file-label" for="export-files">Seleccionar archivos</label>
+          <input id="export-files" type="file" accept=".zip,.json,application/zip,application/json" multiple aria-describedby="file-hint selected-files">
+        </div>
+        <p id="selected-files" class="selected-files" aria-live="polite">Todavía no elegiste un archivo.</p>
+        <label class="check-row"><input type="checkbox" id="complete-export"><span>Son todas las partes de una misma cuenta y exportación, con el período <strong>“Todo el tiempo”</strong>.</span></label>
+        <button class="button button-wide" id="analyze" type="submit" disabled>Comparar mi círculo</button>
+        <button class="quiet-button button-wide" id="cancel" type="button" hidden>Cancelar análisis</button>
+      </form>
+      <p class="import-status" id="import-status" role="status" aria-live="polite"></p>
+      <div class="demo-divider"><span>¿Querés ver cómo funciona?</span></div>
+      <button class="quiet-button button-wide" id="demo" type="button">Probar con cuentas de ejemplo</button>
+    </section>
+
+    <section class="results" id="results" hidden aria-labelledby="results-title">
+      <div class="results-heading"><div><span class="section-label" id="result-kind">EXPORTACIÓN LOCAL</span><h2 id="results-title" tabindex="-1">Tu círculo, a la vista.</h2></div><button class="quiet-button" id="reset" type="button">Borrar y volver</button></div>
+      <p class="snapshot-note" id="snapshot-note"></p>
+      <div class="stats" aria-label="Resumen de tus listas">
+        <div><strong id="count-following">0</strong><span>Seguidos</span></div>
+        <div><strong id="count-followers">0</strong><span>Seguidores</span></div>
+        <div class="highlight-stat"><strong id="count-nonmutual">0</strong><span>No te siguen</span></div>
+      </div>
+      <div class="result-panel">
+        <div class="filter-tabs" role="group" aria-label="Elegir lista">
+          <button data-list="nonMutual" aria-pressed="true">No te siguen <span></span></button>
+          <button data-list="mutual" aria-pressed="false">Mutuos <span></span></button>
+          <button data-list="fans" aria-pressed="false">No seguís <span></span></button>
+          <button data-list="followers" aria-pressed="false">Seguidores <span></span></button>
+          <button data-list="following" aria-pressed="false">Seguidos <span></span></button>
+        </div>
+        <div class="search-row"><input id="search" type="search" placeholder="Buscar una cuenta…" aria-label="Buscar una cuenta" autocomplete="off" spellcheck="false"><select id="sort" aria-label="Ordenar cuentas"><option value="az">A a Z</option><option value="za">Z a A</option></select></div>
+        <div class="list-meta"><p id="list-count" role="status" aria-live="polite"></p><div><button class="quiet-button" id="copy-list">Copiar lista</button><button class="quiet-button" id="download-list">CSV</button></div></div>
+        <p class="list-explanation" id="list-explanation"></p>
+        <ul class="account-list" id="account-list" aria-label="Cuentas del filtro seleccionado"></ul>
+        <p class="empty-state" id="empty-state" hidden></p>
+        <div class="pagination" id="pagination" hidden><button class="quiet-button" id="previous">Anterior</button><span id="page-number"></span><button class="quiet-button" id="next">Siguiente</button></div>
+      </div>
+      <div class="manual-note"><span aria-hidden="true">◎</span><p><strong>Vos decidís el próximo paso.</strong> Abrí un perfil para revisarlo en Instagram. Si querés dejar de seguirlo, hacelo allí. Esta página no cambia tus seguimientos ni consulta tu cuenta en vivo.</p></div>
+      <p class="export-note">Se comparan las listas tal como aparecen en el archivo. Los resultados pueden cambiar desde que Instagram preparó la exportación. No indican quién visitó tu perfil ni quién te seguía antes.</p>
+    </section>
+
+    <section class="mobile-guide" aria-label="Ayuda para usar el modo celular">
+      <details id="export-guide">
+        <summary><span><span class="section-label">PASO A PASO</span><strong>¿Cómo consigo mi archivo?</strong></span><span class="details-plus" aria-hidden="true">+</span></summary>
+        <ol>
+          <li><strong>Entrá al Centro de cuentas.</strong> En Instagram, abrí tu perfil, el menú y buscá “Centro de cuentas”.</li>
+          <li><strong>Pedí tu información.</strong> En “Tu información y permisos”, buscá la opción para exportar o descargar tu información. Elegí tu cuenta de Instagram y la descarga al dispositivo.</li>
+          <li><strong>Elegí solo “Seguidores y seguidos”.</strong> Seleccioná el formato <b>JSON</b> y el período <b>Todo el tiempo</b>. Los nombres de las opciones pueden variar.</li>
+          <li><strong>Esperá a que Instagram la prepare.</strong> Descargá el ZIP y volvé a esta página. En “Seleccionar archivos”, buscalo en Archivos o Descargas.</li>
+        </ol>
+        <p>Si tu teléfono descomprime el ZIP, elegí <code>following.json</code> y todos los <code>followers_1.json</code>, <code>followers_2.json</code>, etc., de la misma exportación. Las listas pueden estar en <code>connections/followers_and_following</code>.</p>
+        <p>No podemos comprobar si omitiste la última parte o mezclaste JSON de otras fechas. Incluí todos los archivos para que la comparación tenga sentido.</p>
+        <a href="https://help.instagram.com/181231772500920" target="_blank" rel="noopener noreferrer">Ayuda oficial de Instagram</a>
+      </details>
+      <details><summary><span><strong>¿Y si quiero dejar de seguir desde acá?</strong></span><span class="details-plus" aria-hidden="true">+</span></summary><p>Desde el celular podés abrir cada perfil y hacerlo en Instagram. El <a href="./#como-funciona">modo computadora</a> tiene gestión individual con confirmación y pausas. Esas pausas solo se aplican dentro de ese panel; ningún intervalo garantiza evitar restricciones.</p></details>
+      <details><summary><span><strong>¿Quién puede ver mi archivo?</strong></span><span class="details-plus" aria-hidden="true">+</span></summary><p>El archivo se lee en tu navegador y no se sube a un servidor. No guardamos las listas al cerrar o recargar. “Borrar y volver” elimina el resultado de esta página; el archivo original permanece en tu dispositivo. Si copiás o descargás un resultado, esa copia queda donde vos la guardes.</p></details>
+    </section>
+    <noscript><p class="import-status">Activá JavaScript en tu navegador para comparar tus archivos.</p></noscript>
+  </main>
+  <footer class="mobile-footer mobile-shell"><span>Creada por <strong>Touce</strong> <span class="footer-flower" aria-hidden="true">✳</span></span><a href="https://github.com/TouceArg/touce-circle" target="_blank" rel="noopener noreferrer">Código abierto</a><p>Herramienta independiente. Sin afiliación con Instagram o Meta.</p></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

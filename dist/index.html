@@ -19,7 +19,7 @@
   <header class="nav shell">
     <a class="brand" href="./" aria-label="Touce Circle, inicio"><span class="brand-mark" aria-hidden="true"></span>touce<span class="brand-light">circle</span></a>
     <nav aria-label="Navegación principal">
-      <a href="#como-funciona">Cómo funciona</a>
+      <a class="nav-mobile" href="celular.html">Usar en celular</a>
       <a class="nav-github" href="https://github.com/TouceArg/touce-circle" target="_blank" rel="noopener noreferrer">GitHub</a>
       <button class="button button-small" data-copy>Copiar código <span class="copy-icon" aria-hidden="true"></span></button>
     </nav>
@@ -30,8 +30,8 @@
         <div class="eyebrow"><span class="spark" aria-hidden="true">✳</span> MENOS DUDAS. MÁS CLARIDAD.</div>
         <h1 id="hero-title">Tu círculo,<br><em>sin vueltas.</em></h1>
         <p class="hero-description">Vos seguís. ¿Te siguen?<br>Descubrí cómo se conectan tus cuentas de Instagram, en una interfaz que se entiende de una.</p>
-        <div class="hero-actions"><button class="button" data-copy>Copiar código <span class="copy-icon" aria-hidden="true"></span></button><a class="text-link" href="#como-funciona">Cómo lo uso</a></div>
-        <p class="micro-copy">Gratis. Sin instalar nada. Con tu sesión de Instagram.</p>
+        <div class="hero-actions"><button class="button desktop-copy" data-copy>Copiar código <span class="copy-icon" aria-hidden="true"></span></button><a class="button mobile-entry" href="celular.html">Usar en celular</a></div>
+        <p class="micro-copy">En compu, con el código. En celu, con tu exportación de Instagram.<br>Gratis. Sin instalar nada. <a href="#como-funciona">Cómo usarlo en computadora</a>.</p>
         <div class="creator"><span class="creator-avatar">t.</span><div>Creada por <strong>Touce</strong><span>Una herramienta simple, para gente curiosa.</span></div></div>
       </div>
       <div class="hero-preview">
@@ -66,9 +66,10 @@
     <section class="questions shell" aria-labelledby="questions-title">
       <div><span class="section-label">POR SI TE LO PREGUNTABAS</span><h2 id="questions-title">Las cosas claras.</h2><p>Qué hace y qué podés esperar.</p></div>
       <div class="faq-list">
+        <details><summary>¿Lo puedo usar desde el celular?</summary><p>Sí. Abrí el <a href="celular.html">modo celular</a> y elegí el ZIP o los JSON de tu exportación de seguidores y seguidos. Las listas se comparan en tu dispositivo. Podés buscar, filtrar, copiar y descargar resultados, y abrir cada perfil para dejar de seguir desde Instagram. El archivo refleja el momento de la exportación; no es una consulta en vivo.</p></details>
         <details><summary>¿Qué puedo ver?</summary><p>Quién no te sigue de vuelta, seguimientos mutuos, quién te sigue y vos no seguís, y las listas completas recibidas. Podés buscar, ordenar, conservar cuentas con una estrella, copiar una lista o descargarla como CSV.</p></details>
         <details><summary>¿Dónde quedan mis datos?</summary><p>Las listas se comparan en esta pestaña y no se envían a esta página. Las cuentas conservadas y la actividad del panel se mantienen solo durante la sesión del panel. En Instagram se guarda localmente el vencimiento de la pausa, asociado al identificador de tu cuenta, para respetar la espera entre pestañas y recargas.</p></details>
-        <details><summary>¿Puedo dejar de seguir desde el panel?</summary><p>Sí. Activá “Gestionar seguidos”, elegí una cuenta y revisá la confirmación. Tenés 5 segundos para cancelar antes del envío. Cada cambio se hace por separado y las cuentas con estrella quedan protegidas mientras las conserves. La demo solo simula esas acciones.</p></details>
+        <details><summary>¿Puedo dejar de seguir desde el panel?</summary><p>En el modo computadora, sí. Activá “Gestionar seguidos”, elegí una cuenta y revisá la confirmación. Tenés 5 segundos para cancelar antes del envío. Cada cambio se hace por separado y las cuentas con estrella quedan protegidas mientras las conserves. La demo solo simula esas acciones. En celular, abrí el perfil y hacelo desde Instagram.</p></details>
         <details><summary>¿Qué espera hay entre acciones?</summary><p>La espera mínima es de 1 minuto; podés elegir 2 o 5 minutos. El contador se conserva al cerrar o recargar y se coordina entre pestañas del mismo navegador. Ante un error, las acciones se detienen y no se reintentan automáticamente. Ningún intervalo garantiza evitar restricciones de Instagram.</p></details>
         <details><summary>¿Puedo ver quién visita mi perfil?</summary><p>No. Esta herramienta no tiene acceso a una lista de visitantes. Las métricas de Instagram son recuentos y estadísticas; una interacción no demuestra que alguien haya revisado tu perfil. <a href="https://developers.facebook.com/documentation/instagram-platform/api-reference/instagram-user/insights" target="_blank" rel="noopener noreferrer">Consultar la documentación de Meta</a>.</p></details>
         <details><summary>¿Puedo saber quién me dejó de seguir?</summary><p>Ves quién no te sigue al momento de la consulta. Eso no demuestra que esa persona te haya seguido antes: para conocer cambios históricos harían falta listas guardadas de otras fechas.</p></details>
@@ -76,7 +77,7 @@
         <details><summary>¿Por qué Chrome muestra una advertencia al pegar?</summary><p>La consola permite ejecutar código con tu sesión. Chrome advierte sobre el riesgo de pegar código desconocido. Revisá el código completo y ejecutalo únicamente si entendés y confiás en lo que hace.</p></details>
       </div>
     </section>
-    <section class="final-cta shell"><div class="brand-mark" aria-hidden="true"></div><h2>Un poco menos de misterio.<br><em>Un poco más de círculo.</em></h2><button class="button" data-copy>Probar Touce Circle <span class="copy-icon" aria-hidden="true"></span></button></section>
+    <section class="final-cta shell"><div class="brand-mark" aria-hidden="true"></div><h2>Un poco menos de misterio.<br><em>Un poco más de círculo.</em></h2><a class="button" href="celular.html">Comparar desde el celular</a></section>
   </main>
   <footer class="footer shell"><span>Creada por <strong>Touce</strong> <span class="footer-flower" aria-hidden="true">✳</span></span><p>Herramienta independiente. Sin afiliación con Instagram o Meta.</p><a href="https://github.com/TouceArg/touce-circle" target="_blank" rel="noopener noreferrer">Código en GitHub</a></footer>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

@@ -2,11 +2,27 @@
 
 **Tu círculo, sin vueltas. Creada por Touce.**
 
-Página y panel para comparar tus seguidores y seguidos de Instagram. El sitio ofrece una demo interactiva y un botón para copiar el código completo, que se ejecuta en la consola de Instagram.
+Página y panel para comparar tus seguidores y seguidos de Instagram. En computadora, el código se ejecuta en la consola de Instagram. En celular, la página compara tu exportación de seguidores y seguidos dentro del navegador, sin iniciar sesión.
 
 **Página:** https://TouceArg.github.io/touce-circle/
 
-## Uso
+## Celular: Android y iPhone
+
+**Modo celular:** https://toucearg.github.io/touce-circle/celular.html
+
+1. Desde Instagram, entrá al Centro de cuentas y buscá la descarga o exportación en **Tu información y permisos**.
+2. Elegí una cuenta, solo **Seguidores y seguidos**, formato **JSON** y período **Todo el tiempo**. Los nombres de las opciones pueden variar.
+3. Cuando Instagram prepare la exportación, descargala en tu teléfono.
+4. Abrí el modo celular y seleccioná el ZIP. Si ya está descomprimido, elegí `following.json` y **todos** los `followers_*.json` de la misma exportación.
+5. Confirmá que incluiste todas las partes y tocá **Comparar mi círculo**.
+
+Incluye una demo, búsqueda, orden, cinco filtros, paginación, copia y descarga CSV. Los perfiles se abren en Instagram para que hagas los cambios manualmente. No ejecuta acciones sobre Instagram ni aplica pausas a lo que hagas fuera de la página.
+
+El ZIP y los JSON se procesan localmente en un Web Worker; no se suben ni se guardan en el navegador. No solicita credenciales, usa analítica ni carga servicios externos. El resultado permanece en memoria hasta borrar, cerrar o recargar. Los archivos que descargaste o copiaste permanecen donde los guardaste.
+
+Admite ZIP de hasta 100 MB, hasta 25 MB de listas descomprimidas, 200 archivos y 250.000 entradas. Para evitar archivos enormes, exportá solo seguidores y seguidos. Detecta JSON inválido, partes numeradas faltantes, listas duplicadas y múltiples carpetas. No puede detectar que falta la última parte ni verificar que JSON sueltos pertenecen a una sola cuenta o fecha: el usuario debe incluir una exportación completa. Los resultados reflejan el archivo, no el estado actual de la cuenta.
+
+## Computadora: código en Instagram
 
 1. Abrí la página y copiá el código.
 2. Entrá a Instagram desde Chrome, con tu sesión iniciada.
@@ -35,7 +51,7 @@ Solo se actualizan las listas tras una respuesta que confirme `friendship_status
 
 ## Desarrollo
 
-Node.js 22 o posterior. La página publicada no necesita dependencias de ejecución.
+Node.js 22 o posterior. La página publicada es estática. La biblioteca MIT `fflate` se distribuye en el mismo sitio para leer ZIP, con su licencia; no usa un CDN.
 
 ```sh
 npm ci
@@ -48,11 +64,15 @@ npm run preview
 
 `npm run test:management` comprueba la confirmación individual, cancelación antes del envío, bloqueo de cuentas conservadas, pausas al reabrir y en otra pestaña, errores 429, respuestas inciertas y cambios de sesión. Todas las solicitudes de esas pruebas se interceptan: no se ejecutan cambios sobre Instagram real.
 
+`npm run test:mobile` usa el servidor de preview para comprobar la lectura real de ZIP y JSON en un worker, filtros, búsqueda, CSV, copia, borrado, errores y cancelación. Emula pantallas de iPhone y Android en Chrome; no sustituye pruebas en teléfonos físicos ni en Safari real. `npm test` también cubre los distintos formatos JSON, multipartes, archivos dañados y límites de importación.
+
 ## Archivos
 
 - `src/core.mjs`: comparación, paginación y comprobaciones de integridad.
 - `src/widget.js` y `src/widget.css`: panel, demo y estilos aislados mediante Shadow DOM.
 - `src/management.js`: confirmaciones, cancelación previa al envío, conservación de cuentas e historial de acciones de la sesión.
+- `src/import.mjs` y `src/import-worker.mjs`: validación y lectura local de exportaciones.
+- `dist/celular.html`, `dist/mobile.css` y `dist/mobile.mjs`: interfaz adaptable para comparar desde el teléfono.
 - `dist/`: página estática y script autónomo generado.
 - `scripts/build.mjs`: ensambla el código que se copia sin depender de un cargador remoto.
 - `.github/workflows/pages.yml`: comprueba y publica el contenido de `dist/` en GitHub Pages al actualizar `main`.

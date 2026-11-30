@@ -1,15 +1,21 @@
 {
   "name": "touce-circle",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Tu círculo de Instagram, sin vueltas. Creada por Touce.",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/core.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/import.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:management": "node tests/management-browser.mjs",
+    "test:mobile": "node tests/mobile-browser.mjs",
     "preview": "node scripts/serve.mjs"
   },
-  "devDependencies": { "playwright": "^1.58.0" }
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  }
 }

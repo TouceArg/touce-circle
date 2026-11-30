@@ -13,4 +13,6 @@ La versión actual compara listas de Instagram y permite dejar de seguir cuentas
 
 Mantener el crédito **Creada por Touce** en la página y en el panel.
 
+El modo celular lee exportaciones ZIP/JSON localmente. No debe enviar los archivos ni sus listas a un servidor, persistirlos o solicitar credenciales. No ejecuta acciones sobre Instagram: abre perfiles para su gestión manual. Las pausas del modo computadora no se aplican a acciones manuales fuera del panel. Mostrar que los resultados son una instantánea del archivo y que no se puede verificar la ausencia de la última parte o la identidad de una exportación con JSON sueltos.
+
 No ofrecer una lista de visitantes del perfil ni inferir visitas a partir de seguimientos, likes o visualizaciones. No hay acceso verificado a esa información en este proyecto.
