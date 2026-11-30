@@ -2,7 +2,9 @@ export function normalizeUser(user) {
   if (!user || !/^[a-zA-Z0-9._]{1,30}$/.test(user.username || '')) {
     throw new Error('Instagram devolvió una cuenta que no pudimos interpretar.');
   }
-  return { username: user.username, name: String(user.full_name || ''), key: user.username.toLowerCase() };
+  const rawId = user.pk_id ?? user.pk ?? user.id;
+  const id = (typeof rawId === 'string' || Number.isSafeInteger(rawId)) && /^\d+$/.test(String(rawId)) ? String(rawId) : null;
+  return { username: user.username, name: String(user.full_name || ''), key: user.username.toLowerCase(), id, isPrivate: user.is_private === true };
 }
 
 export function compareLists(followers, following) {
@@ -90,4 +92,50 @@ export async function readList(id, type, options = {}) {
     if (cursor && users.size === previousSize) throw new Error('Instagram dejó de entregar cuentas nuevas. El análisis se detuvo.');
   } while (cursor);
   return [...users.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+export function createActionGate({ accountId, storage, locks, now = Date.now }) {
+  if (!/^\d+$/.test(accountId) || !storage || !locks?.request) throw new Error('Este navegador no permite coordinar las pausas entre pestañas. Usá los controles de Instagram.');
+  const key = 'touce-circle:cooldown:' + accountId;
+  const readUntil = () => {
+    const raw = storage.getItem(key);
+    if (raw === null) return 0;
+    if (!/^\d{1,16}$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw new Error('No pudimos comprobar la espera guardada. Las acciones están deshabilitadas.');
+    return Number(raw);
+  };
+  return {
+    remaining: () => Math.max(0, readUntil() - now()),
+    async run({ waitMs, action }) {
+      if (!Number.isInteger(waitMs) || waitMs < 60000 || waitMs > 300000) throw new Error('Elegí una espera entre 1 y 5 minutos.');
+      return locks.request(key, { ifAvailable: true }, async lock => {
+        if (!lock) throw new Error('Hay otra acción en curso en una pestaña de Touce Circle.');
+        if (readUntil() > now()) throw new Error('Todavía falta completar la espera entre acciones.');
+        // Guardar antes de enviar también conserva la pausa si se recarga la página.
+        storage.setItem(key, String(now() + waitMs));
+        try { return await action(); }
+        finally { storage.setItem(key, String(Math.max(readUntil(), now() + waitMs))); }
+      });
+    }
+  };
+}
+
+export async function unfollowAccount(targetId, { csrf, assertSession, fetcher = fetch, signal } = {}) {
+  if (!/^\d+$/.test(targetId) || !csrf || typeof assertSession !== 'function') throw new Error('No pudimos verificar los datos de la cuenta. Volvé a analizar.');
+  assertSession();
+  const response = await fetcher('/api/v1/friendships/destroy/' + targetId + '/', {
+    method: 'POST', credentials: 'same-origin', redirect: 'error', signal,
+    headers: { 'X-IG-App-ID': '936619743392459', 'X-CSRFToken': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ user_id: targetId }).toString()
+  });
+  if (!response.ok) {
+    if (response.status === 429) throw new Error('Instagram limitó las acciones. Se detuvieron los cambios; esperá y revisá tu cuenta.');
+    throw new Error('Instagram no confirmó la acción (HTTP ' + response.status + '). Revisá tu cuenta antes de intentar otra vez.');
+  }
+  let data;
+  try { data = await response.json(); } catch { throw new Error('No se pudo confirmar el resultado. Revisá el seguimiento directamente en Instagram.'); }
+  assertSession();
+  if (data.status !== 'ok' || data.challenge || data.feedback_message || data.friendship_status?.following !== false) {
+    throw new Error('Instagram no confirmó que dejaste de seguir la cuenta. Los cambios están detenidos.');
+  }
+  return true;
 }

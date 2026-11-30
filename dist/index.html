@@ -44,7 +44,7 @@
     <section class="principles shell" aria-label="Características">
       <p><span class="feature-icon" aria-hidden="true">◎</span> Comparación en tu navegador</p>
       <p><span class="feature-icon" aria-hidden="true">⌘</span> Código abierto y a la vista</p>
-      <p><span class="feature-icon" aria-hidden="true">♡</span> Tu cuenta queda como está</p>
+      <p><span class="feature-icon" aria-hidden="true">♡</span> Cada cambio lo decidís vos</p>
     </section>
     <section class="guide shell" id="como-funciona" aria-labelledby="guide-title">
       <div class="section-heading"><div><span class="section-label">DE ACÁ A TU INSTAGRAM</span><h2 id="guide-title">Copiá. Pegá.<br><span>Entendé tu círculo.</span></h2></div><p>No necesitás saber programar.<br>Solo tu computadora y una pestaña de Instagram.</p></div>
@@ -58,7 +58,7 @@
           <div class="code-top"><div class="code-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>touce-circle.js</span><span class="code-lang">JAVASCRIPT</span></div>
           <div class="code-illustration" aria-hidden="true"><div><span class="syntax-muted">// Un poco de claridad, por Touce.</span></div><div><span class="syntax-purple">const</span> tuCirculo = {</div><div>&nbsp; seguís: <span class="syntax-green">"tu gente"</span>,</div><div>&nbsp; teSiguen: <span class="syntax-green">"su gente"</span>,</div><div>&nbsp; resultado: <span class="syntax-green">"todo más claro"</span></div><div>};</div></div>
           <p class="illustration-label">Ilustración. El botón copia el código completo.</p>
-          <div class="code-bottom"><h3>Todo listo para pegar.</h3><p>Un único código. El panel, los filtros y la comparación van incluidos.</p><button class="button button-wide" data-copy>Copiar código completo <span class="copy-icon" aria-hidden="true"></span></button><a class="download-link" href="touce-circle.js" download>Descargar archivo .js</a></div>
+          <div class="code-bottom"><h3>Todo listo para pegar.</h3><p>Compará primero. Si querés hacer cambios, activá la gestión y confirmá cada cuenta.</p><button class="button button-wide" data-copy>Copiar código completo <span class="copy-icon" aria-hidden="true"></span></button><a class="download-link" href="touce-circle.js" download>Descargar archivo .js</a></div>
         </aside>
       </div>
       <details class="source" id="source-details"><summary>Explorar el código fuente</summary><div class="source-header"><span>El mismo código que copiás. Sin archivos externos.</span><button class="secondary-button" data-copy>Copiar</button></div><textarea id="source-code" readonly spellcheck="false" aria-label="Código completo de Touce Circle">Cargando código…</textarea></details>
@@ -66,9 +66,11 @@
     <section class="questions shell" aria-labelledby="questions-title">
       <div><span class="section-label">POR SI TE LO PREGUNTABAS</span><h2 id="questions-title">Las cosas claras.</h2><p>Qué hace y qué podés esperar.</p></div>
       <div class="faq-list">
-        <details><summary>¿Qué puedo ver?</summary><p>Las cuentas que seguís y no te siguen de vuelta, los seguimientos mutuos y tus listas de seguidores y seguidos. Podés buscar, copiar una lista o descargarla como CSV.</p></details>
-        <details><summary>¿Dónde quedan mis datos?</summary><p>El código consulta Instagram desde tu sesión abierta y compara las listas en esa pestaña. Touce Circle no tiene una base de datos de cuentas ni envía tus listas a esta página. Al cerrar el panel, descarta los resultados de su memoria.</p></details>
-        <details><summary>¿Deja de seguir cuentas por mí?</summary><p>No. El panel solo consulta y muestra información. Vos decidís qué hacer después desde Instagram.</p></details>
+        <details><summary>¿Qué puedo ver?</summary><p>Quién no te sigue de vuelta, seguimientos mutuos, quién te sigue y vos no seguís, y las listas completas recibidas. Podés buscar, ordenar, conservar cuentas con una estrella, copiar una lista o descargarla como CSV.</p></details>
+        <details><summary>¿Dónde quedan mis datos?</summary><p>Las listas se comparan en esta pestaña y no se envían a esta página. Las cuentas conservadas y la actividad del panel se mantienen solo durante la sesión del panel. En Instagram se guarda localmente el vencimiento de la pausa, asociado al identificador de tu cuenta, para respetar la espera entre pestañas y recargas.</p></details>
+        <details><summary>¿Puedo dejar de seguir desde el panel?</summary><p>Sí. Activá “Gestionar seguidos”, elegí una cuenta y revisá la confirmación. Tenés 5 segundos para cancelar antes del envío. Cada cambio se hace por separado y las cuentas con estrella quedan protegidas mientras las conserves. La demo solo simula esas acciones.</p></details>
+        <details><summary>¿Qué espera hay entre acciones?</summary><p>La espera mínima es de 1 minuto; podés elegir 2 o 5 minutos. El contador se conserva al cerrar o recargar y se coordina entre pestañas del mismo navegador. Ante un error, las acciones se detienen y no se reintentan automáticamente. Ningún intervalo garantiza evitar restricciones de Instagram.</p></details>
+        <details><summary>¿Puedo ver quién visita mi perfil?</summary><p>No. Esta herramienta no tiene acceso a una lista de visitantes. Las métricas de Instagram son recuentos y estadísticas; una interacción no demuestra que alguien haya revisado tu perfil. <a href="https://developers.facebook.com/documentation/instagram-platform/api-reference/instagram-user/insights" target="_blank" rel="noopener noreferrer">Consultar la documentación de Meta</a>.</p></details>
         <details><summary>¿Puedo saber quién me dejó de seguir?</summary><p>Ves quién no te sigue al momento de la consulta. Eso no demuestra que esa persona te haya seguido antes: para conocer cambios históricos harían falta listas guardadas de otras fechas.</p></details>
         <details><summary>¿Funciona siempre?</summary><p>Usa funciones internas de Instagram que pueden cambiar o limitar las consultas. Si detecta un error, se detiene sin presentar una comparación incompleta. Cuando Instagram no informa los totales, el panel te pide verificarlos. Si el análisis falla, esperá antes de repetirlo.</p></details>
         <details><summary>¿Por qué Chrome muestra una advertencia al pegar?</summary><p>La consola permite ejecutar código con tu sesión. Chrome advierte sobre el riesgo de pegar código desconocido. Revisá el código completo y ejecutalo únicamente si entendés y confiás en lo que hace.</p></details>

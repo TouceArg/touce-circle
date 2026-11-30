@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeUser, compareLists, readList, validateCounts, toCsv, abortableDelay } from '../src/core.mjs';
+import { normalizeUser, compareLists, readList, validateCounts, toCsv, abortableDelay, createActionGate, unfollowAccount } from '../src/core.mjs';
 
 const user = username => ({ username, full_name: username });
 const normalized = names => names.map(name => normalizeUser(user(name)));
@@ -73,4 +73,62 @@ test('CSV contiene usuario y enlace, sin nombres interpretables como fórmulas',
   assert.ok(csv.startsWith('\uFEFFUsuario,Perfil\r\n'));
   assert.ok(csv.includes('"@ana","https://www.instagram.com/ana/"'));
   assert.ok(!csv.includes('=SUM'));
+});
+
+test('conserva IDs exactos y rechaza IDs numéricos que perdieron precisión', () => {
+  assert.equal(normalizeUser({ username: 'ana', pk_id: '12345678901234567890' }).id, '12345678901234567890');
+  assert.equal(normalizeUser({ username: 'ana', pk: Number.MAX_SAFE_INTEGER + 1 }).id, null);
+});
+
+test('la pausa se comparte entre instancias, impide paralelismo y empieza al terminar', async () => {
+  const data = new Map(); let time = 1000, locked = false, sends = 0, release;
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  const locks = { async request(key, options, run) {
+    if (locked) return run(null);
+    locked = true;
+    try { return await run({ name: key }); } finally { locked = false; }
+  } };
+  const make = () => createActionGate({ accountId: '123', storage, locks, now: () => time });
+  const first = make(), second = make();
+  const pending = first.run({ waitMs: 60000, action: () => { sends++; return new Promise(resolve => { release = resolve; }); } });
+  await assert.rejects(second.run({ waitMs: 60000, action: () => sends++ }), /otra acción/);
+  time = 11000; release(); await pending;
+  assert.equal(second.remaining(), 60000);
+  await assert.rejects(make().run({ waitMs: 60000, action: () => sends++ }), /espera/);
+  assert.equal(sends, 1);
+  time += 60000;
+  await second.run({ waitMs: 120000, action: () => { sends++; } });
+  assert.equal(make().remaining(), 120000); assert.equal(sends, 2);
+});
+
+test('una falla mantiene la pausa y un fallo de almacenamiento impide el envío', async () => {
+  const data = new Map(); let sends = 0;
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  const locks = { request: (key, options, run) => run({}) };
+  const gate = createActionGate({ accountId: '123', storage, locks, now: () => 1000 });
+  await assert.rejects(gate.run({ waitMs: 60000, action: () => { sends++; throw new Error('429'); } }), /429/);
+  assert.equal(gate.remaining(), 60000);
+  const unavailable = createActionGate({ accountId: '456', locks, storage: { getItem: () => null, setItem: () => { throw new Error('Storage bloqueado'); } } });
+  await assert.rejects(unavailable.run({ waitMs: 60000, action: () => sends++ }), /Storage/);
+  assert.equal(sends, 1);
+  await assert.rejects(gate.run({ waitMs: 1000, action: () => sends++ }), /entre 1 y 5/);
+});
+
+test('envía una sola acción al ID confirmado y requiere confirmación explícita de Instagram', async () => {
+  let sent = 0, checks = 0;
+  const base = { csrf: 'fixture_csrf', assertSession: () => { checks++; } };
+  assert.equal(await unfollowAccount('987', { ...base, fetcher: async (path, options) => {
+    sent++; assert.equal(path, '/api/v1/friendships/destroy/987/'); assert.equal(options.method, 'POST');
+    assert.equal(options.body, 'user_id=987'); assert.equal(options.headers['X-CSRFToken'], 'fixture_csrf');
+    return response({ status: 'ok', friendship_status: { following: false } });
+  } }), true);
+  assert.equal(sent, 1); assert.equal(checks, 2);
+  for (const data of [{ status: 'ok' }, { status: 'ok', friendship_status: { following: true } }, { status: 'fail' }]) {
+    await assert.rejects(unfollowAccount('987', { ...base, fetcher: async () => response(data) }), /no confirmó/);
+  }
+  await assert.rejects(unfollowAccount('987', { ...base, fetcher: async () => ({ ok: false, status: 429 }) }), /limitó/);
+});
+
+test('un cambio de sesión impide modificar la cuenta', async () => {
+  await assert.rejects(unfollowAccount('987', { csrf: 'fixture', assertSession: () => { throw new Error('Sesión distinta'); }, fetcher: () => assert.fail('No debe enviar') }), /Sesión distinta/);
 });

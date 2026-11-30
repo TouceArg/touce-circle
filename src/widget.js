@@ -24,7 +24,8 @@ const shadow = host.attachShadow({ mode: 'open' });
 shadow.append(el('style', {}, WIDGET_CSS));
 const previousFocus = document.activeElement;
 let controller = null, result = null, activeTab = 'nonMutual', visibleCount = 6, busy = false;
-const definitions = [['nonMutual', 'No te siguen'], ['mutual', 'Mutuos'], ['followers', 'Te siguen'], ['following', 'Seguís']];
+let ownerId = null, verified = false, ownerName = '';
+const definitions = [['nonMutual', 'No te siguen'], ['mutual', 'Mutuos'], ['fans', 'No seguís'], ['followers', 'Te siguen'], ['following', 'Seguís'], ['protected', 'Conservadas']];
 const number = value => new Intl.NumberFormat('es-AR').format(value);
 const makeMetric = (label, accent = false) => {
   const value = el('strong', {}, '—');
@@ -43,38 +44,46 @@ const list = el('ul', { class: 'list', 'aria-label': 'Cuentas', 'data-testid': '
 const listFooter = el('div', { class: 'list-footer' });
 const copyButton = el('button', { class: 'secondary', onclick: copyUsers, type: 'button' }, 'Copiar lista');
 const csvButton = el('button', { class: 'secondary', onclick: downloadCsv, type: 'button' }, 'CSV');
+const manager = createManagement({ el, shadow, demo,
+  context: () => ({ result, ownerId, verified, busy }),
+  refresh: () => { renderTabs(); renderRows(); },
+  changed: next => { showResult(next, true, ownerName); notice.replaceChildren(demo ? '' : 'Lista actualizada con las acciones confirmadas de esta sesión.'); },
+  setBusy: value => { startButton.disabled = value; }
+});
 const resultsArea = el('section', { hidden: '', 'aria-label': 'Resultados' }, tabs,
-  el('div', { class: 'tools' }, el('div', { class: 'search-wrap' }, el('span', { class: 'search-icon', 'aria-hidden': 'true' }), search), copyButton, csvButton), list, listFooter);
+  el('div', { class: 'tools' }, el('div', { class: 'search-wrap' }, el('span', { class: 'search-icon', 'aria-hidden': 'true' }), search), copyButton, csvButton), manager.controls, manager.feedback, list, listFooter, manager.history);
 const idle = el('div', { class: 'empty' }, el('strong', {}, 'Todo empieza con una comparación.'), 'Tocá “Analizar mi cuenta”. Vas a ver el progreso acá.');
-const close = () => { controller?.abort(); document.removeEventListener('keydown', trapFocus, true); host.remove(); previousFocus?.focus?.(); result = null; };
+const close = () => { if (!manager.dispose()) return; controller?.abort(); document.removeEventListener('keydown', trapFocus, true); host.remove(); previousFocus?.focus?.(); result = null; };
 const panel = el('section', { class: 'panel', role: demo ? 'region' : 'dialog', 'aria-modal': demo ? null : 'true', 'aria-labelledby': 'tc-title' },
   el('header', { class: 'head' }, el('span', { class: 'logo', 'aria-hidden': 'true' }), el('div', { class: 'brand' }, 'touce circle', el('small', {}, 'Un poco de claridad.')),
-    el('span', { class: 'tag' }, demo ? 'DEMO INTERACTIVA' : 'SOLO LECTURA'), demo ? null : el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Cerrar Touce Circle', onclick: close }, '×')),
+    el('span', { class: 'tag' }, demo ? 'DEMO INTERACTIVA' : 'VOS DECIDÍS'), demo ? null : el('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Cerrar Touce Circle', onclick: close }, '×')),
   el('div', { class: 'body' }, el('div', { class: 'intro-top' }, el('div', {}, el('div', { class: 'intro-label' }, 'Tu gente, a la vista'), title, subtitle), startButton),
     el('div', { class: 'metrics' }, followingMetric.element, followerMetric.element, nonMutualMetric.element), notice, idle, resultsArea,
-    el('p', { class: 'hint' }, 'Se consulta la cuenta con la sesión abierta. Las listas pueden cambiar durante el análisis.')),
+    el('p', { class: 'hint' }, 'Las listas pueden cambiar durante el análisis. Esta herramienta no identifica visitantes del perfil.')),
   el('footer', { class: 'foot' }, el('span', {}, 'Creada por ', el('strong', {}, 'Touce')), el('span', {}, demo ? 'Datos de ejemplo' : 'Tus listas quedan en esta pestaña')));
 shadow.append(el('div', { class: demo ? 'demo' : 'backdrop' }, panel));
 
 function trapFocus(event) {
-  if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+  if (event.key === 'Escape') { event.preventDefault(); if (manager.dialog) manager.cancel(); else close(); return; }
   if (event.key !== 'Tab') return;
-  const focusable = [...shadow.querySelectorAll('button:not(:disabled),a,input')].filter(node => node.getClientRects().length);
+  const focusable = [...(manager.dialog || shadow).querySelectorAll('button:not(:disabled),a,input:not(:disabled),select:not(:disabled)')].filter(node => node.getClientRects().length);
   const first = focusable[0], last = focusable.at(-1), current = shadow.activeElement;
   if (event.shiftKey && (current === first || !current)) { event.preventDefault(); last?.focus(); }
   else if (!event.shiftKey && (current === last || !current)) { event.preventDefault(); first?.focus(); }
 }
 if (!demo) { document.addEventListener('keydown', trapFocus, true); startButton.focus(); }
+else shadow.addEventListener('keydown', event => { if (manager.dialog) trapFocus(event); });
 
 function getVisibleUsers() {
   const query = search.value.trim().toLowerCase().replace(/^@/, '');
-  return (result?.[activeTab] || []).filter(user => user.key.includes(query) || user.name.toLowerCase().includes(query));
+  const users = activeTab === 'protected' ? manager.protectedUsers() : result?.[activeTab] || [];
+  return manager.sorted(users.filter(user => user.key.includes(query) || user.name.toLowerCase().includes(query)));
 }
 function renderTabs() {
   tabs.replaceChildren(...definitions.map(([key, label]) => el('button', {
     class: 'tab', type: 'button', 'aria-pressed': String(key === activeTab),
     onclick: () => { activeTab = key; visibleCount = 6; renderTabs(); renderRows(); }
-  }, label, el('span', {}, number(result[key].length)))));
+  }, label, el('span', {}, number(key === 'protected' ? manager.protectedUsers().length : result[key].length)))));
 }
 function renderRows() {
   const users = getVisibleUsers();
@@ -82,30 +91,33 @@ function renderRows() {
   const rows = users.slice(0, visibleCount).map(user => el('li', { class: 'row' },
     el('span', { class: 'avatar', 'aria-hidden': 'true' }, user.username.slice(0, 2).toUpperCase()),
     el('div', { class: 'user' }, el('span', { class: 'username' }, '@' + user.username), el('span', { class: 'name' }, user.name || 'Cuenta de Instagram')),
-    demo ? el('span', { class: 'profile' }, 'Ejemplo') : el('a', { class: 'profile', href: 'https://www.instagram.com/' + user.username + '/', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Ver perfil de ' + user.username }, 'Ver perfil')));
+    el('div', { class: 'row-actions' }, manager.actions(user), demo ? el('span', { class: 'profile' }, 'Ejemplo') : el('a', { class: 'profile', href: 'https://www.instagram.com/' + user.username + '/', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Ver perfil de ' + user.username }, 'Ver perfil'))));
   if (!rows.length) rows.push(el('li', { class: 'empty' }, el('strong', {}, search.value ? 'No hay coincidencias.' : 'Ninguna cuenta en esta lista.'), search.value ? 'Probá con otro nombre.' : 'Ya revisamos las listas recibidas.'));
   list.replaceChildren(...rows);
   listFooter.replaceChildren(el('span', {}, Math.min(visibleCount, users.length) + ' de ' + number(users.length) + ' cuentas'),
     users.length > visibleCount ? el('button', { class: 'secondary', type: 'button', onclick: () => { visibleCount += 30; renderRows(); } }, 'Ver más') : el('span', {}, demo ? 'Vista de ejemplo' : 'Según listas recibidas'));
+  manager.update();
 }
-function showResult(data, verified, accountName) {
+function showResult(data, complete, accountName) {
   result = data;
+  verified = demo || complete;
+  ownerName = accountName || '';
   followingMetric.value.textContent = number(data.following.length);
   followerMetric.value.textContent = number(data.followers.length);
   nonMutualMetric.value.textContent = number(data.nonMutual.length);
   title.textContent = 'Tu círculo, más claro.';
   subtitle.textContent = accountName ? '@' + accountName + ' · Análisis terminado' : 'Elegí una lista y encontrá lo que buscás.';
-  notice.className = 'notice' + (verified ? ' good' : '');
-  notice.replaceChildren(demo ? '' : verified ? 'Listas completas según los totales consultados en tu perfil.' : 'No pudimos verificar los totales. Compará los números con tu perfil: una lista incompleta puede producir errores.');
+  notice.className = 'notice' + (complete ? ' good' : '');
+  notice.replaceChildren(demo ? '' : complete ? 'Listas completas según los totales consultados en tu perfil.' : 'No pudimos verificar los totales. Comparalos con tu perfil; la gestión de seguimientos está deshabilitada.');
   idle.hidden = true; resultsArea.hidden = false; renderTabs(); renderRows();
 }
 function reset() {
-  result = null; activeTab = 'nonMutual'; visibleCount = 6; search.value = '';
+  result = null; verified = false; activeTab = 'nonMutual'; visibleCount = 6; search.value = ''; manager.reset();
   for (const metric of [followingMetric, followerMetric, nonMutualMetric]) metric.value.textContent = '—';
   resultsArea.hidden = true; idle.hidden = true; notice.className = 'notice'; notice.replaceChildren();
 }
 async function start() {
-  if (busy) return;
+  if (busy || manager.isBusy) return;
   reset(); busy = true; controller = new AbortController(); startButton.textContent = 'Cancelar';
   title.textContent = 'Mirando tu círculo…';
   const progressText = el('span', {}, 'Preparando la consulta…');
@@ -115,11 +127,12 @@ async function start() {
   try {
     if (demo) {
       for (const message of ['Leyendo seguidores de ejemplo…', 'Comparando las listas…']) { progressText.textContent = message; await abortableDelay(650, controller.signal); }
-      showResult(demoData(), false); return;
+      manager.reviewed(); showResult(demoData(), true); return;
     }
     const getId = () => document.cookie.match(/(?:^|;\s*)ds_user_id=(\d+)/)?.[1];
     const id = getId();
     if (!id) throw new Error('No pudimos identificar tu cuenta. Iniciá sesión en Instagram y volvé a abrir Touce Circle.');
+    ownerId = id;
     const options = { signal: controller.signal, assertSession: () => { if (getId() !== id) throw new Error('Cambiaste de cuenta durante el análisis. Volvé a empezar con la sesión correcta.'); } };
     const profile = await instagramJson('/api/v1/users/' + id + '/info/', options);
     const expected = { followers: profile.user?.follower_count, following: profile.user?.following_count };
@@ -139,15 +152,15 @@ async function start() {
     const following = await readList(id, 'following', options);
     options.assertSession();
     const compared = compareLists(followers, following);
-    const verified = validateCounts(compared, expected);
-    showResult(compared, verified, profile.user?.username);
+    const complete = validateCounts(compared, expected);
+    manager.reviewed(); showResult(compared, complete, profile.user?.username);
   } catch (error) {
     title.textContent = error.name === 'AbortError' ? 'Análisis cancelado.' : 'No pudimos completar el análisis.';
     notice.className = 'notice' + (error.name === 'AbortError' ? '' : ' error');
     notice.replaceChildren(error.name === 'AbortError' ? 'Las consultas se detuvieron. Podés empezar de nuevo cuando quieras.' : error.message);
     result = null;
     for (const metric of [followingMetric, followerMetric, nonMutualMetric]) metric.value.textContent = '—';
-  } finally { busy = false; controller = null; startButton.textContent = demo ? 'Repetir demo' : 'Volver a analizar'; }
+  } finally { busy = false; controller = null; startButton.textContent = demo ? 'Repetir demo' : 'Volver a analizar'; manager.update(); }
 }
 async function copyUsers() {
   const value = getVisibleUsers().map(user => '@' + user.username).join('\n');
@@ -168,7 +181,7 @@ function demoData() {
     ['luna.ejemplo', 'Luna · Cuenta de ejemplo'], ['mateo.demo', 'Mateo · Cuenta de ejemplo'], ['sofi.creativa', 'Sofi · Cuenta de ejemplo'], ['niko.fotos', 'Niko · Cuenta de ejemplo'],
     ['valen.estudio', 'Valen · Cuenta de ejemplo'], ['fran.diseno', 'Fran · Cuenta de ejemplo'], ['juli.viajes', 'Juli · Cuenta de ejemplo'], ['tomi.cafe', 'Tomi · Cuenta de ejemplo'],
     ['mora.ilustra', 'Mora · Cuenta de ejemplo'], ['paz.musica', 'Paz · Cuenta de ejemplo'], ['nacho.hace', 'Nacho · Cuenta de ejemplo'], ['emma.cine', 'Emma · Cuenta de ejemplo']
-  ].map(([username, full_name]) => normalizeUser({ username, full_name }));
+  ].map(([username, full_name], index) => normalizeUser({ username, full_name, pk: String(1000 + index), is_private: index === 0 }));
   return compareLists(samples.slice(4), samples.slice(0, 10));
 }
 if (demo) showResult(demoData(), false);
